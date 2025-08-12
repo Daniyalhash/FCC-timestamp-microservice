@@ -17,13 +17,54 @@ app.use(express.static('public'));
 app.get("/", function (req, res) {
   res.sendFile(__dirname + '/views/index.html');
 });
+const isInvalidDate = (d) => d.toUTCString() === "Invalid Date";
 
-
-// your first API endpoint... 
-app.get("/api/hello", function (req, res) {
-  res.json({greeting: 'hello API'});
+/**
+ * GET /api
+ * return current time
+ */
+app.get('/api', (req, res) => {
+  const now = new Date();
+  res.json({
+    unix: now.getTime(),
+    utc: now.toUTCString()
+  });
 });
 
+/**
+ * GET /api/:date?
+ * If :date is digits only => treat as unix ms timestamp
+ * Else try to parse as date string
+ * If missing => handled by /api route above (or you can allow undefined here)
+ */
+app.get('/api/:date?', (req, res) => {
+  const { date } = req.params;
+
+  // If no date param (should be handled by /api), but handle defensively:
+  if (!date) {
+    const now = new Date();
+    return res.json({ unix: now.getTime(), utc: now.toUTCString() });
+  }
+
+  let parsedDate;
+  // If date only contains digits, treat as unix milliseconds (or seconds depending on tests)
+  // FreeCodeCamp expects milliseconds if using the test dataset; many examples use milliseconds.
+  if (/^\d+$/.test(date)) {
+    // convert to number first (milliseconds)
+    parsedDate = new Date(Number(date));
+  } else {
+    parsedDate = new Date(date);
+  }
+
+  if (isInvalidDate(parsedDate)) {
+    return res.json({ error: 'Invalid Date' });
+  }
+
+  return res.json({
+    unix: parsedDate.getTime(),
+    utc: parsedDate.toUTCString()
+  });
+});
 
 
 // Listen on port set in environment variable or default to 3000
